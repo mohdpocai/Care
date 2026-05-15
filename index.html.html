@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Worker Health Calendar System</title>
+
+<style>
+
+body {
+  font-family: Arial;
+  background: #f1f5f9;
+  margin: 0;
+}
+
+header {
+  background: #0f172a;
+  color: white;
+  padding: 20px;
+  text-align: center;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+input, select, button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 8px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1d4ed8;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+}
+
+.status-good { color: #16a34a; font-weight: bold; }
+.status-warning { color: #f59e0b; font-weight: bold; }
+.status-bad { color: #dc2626; font-weight: bold; }
+
+.date-box {
+  background: #e0f2fe;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+  <h1>Worker Health Monitoring System</h1>
+</header>
+
+<div class="container">
+
+  <!-- DATE PICKER -->
+  <div class="card">
+
+    <h2>Select Date</h2>
+
+    <input type="date" id="date">
+
+  </div>
+
+  <!-- FORM -->
+  <div class="card">
+
+    <h2>Weekly Health Check-in</h2>
+
+    <input type="text" id="name" placeholder="Worker Name">
+
+    <select id="mood">
+      <option value="">Mood</option>
+      <option>Happy</option>
+      <option>Normal</option>
+      <option>Stressed</option>
+      <option>Tired</option>
+    </select>
+
+    <select id="energy">
+      <option value="">Energy Level</option>
+      <option>High</option>
+      <option>Medium</option>
+      <option>Low</option>
+    </select>
+
+    <input type="number" id="temp" placeholder="Body Temperature °C">
+
+    <input type="text" id="symptoms" placeholder="Symptoms">
+
+    <button onclick="addCheckin()">Submit Check-in</button>
+
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="card">
+
+    <h2>Summary</h2>
+
+    <p id="total">Total Records: 0</p>
+    <p id="alerts">Alerts: 0</p>
+
+  </div>
+
+  <!-- TABLE -->
+  <div class="card">
+
+    <h2>Health Records</h2>
+
+    <table>
+
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Name</th>
+          <th>Mood</th>
+          <th>Energy</th>
+          <th>Temp</th>
+          <th>Symptoms</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody id="table"></tbody>
+
+    </table>
+
+  </div>
+
+</div>
+
+<script>
+
+let data = JSON.parse(localStorage.getItem("healthCalendar")) || [];
+
+function save() {
+  localStorage.setItem("healthCalendar", JSON.stringify(data));
+}
+
+function getStatus(temp, energy) {
+
+  if (temp >= 38 || energy === "Low") return "BAD";
+  if (temp >= 37.5 || energy === "Medium") return "WARNING";
+  return "GOOD";
+}
+
+function addCheckin() {
+
+  const date = document.getElementById("date").value;
+  const name = document.getElementById("name").value;
+  const mood = document.getElementById("mood").value;
+  const energy = document.getElementById("energy").value;
+  const temp = parseFloat(document.getElementById("temp").value);
+  const symptoms = document.getElementById("symptoms").value;
+
+  if (!date || !name || !mood || !energy || isNaN(temp)) {
+    alert("Please fill all fields");
+    return;
+  }
+
+  const record = {
+    id: Date.now(),
+    date,
+    name,
+    mood,
+    energy,
+    temp,
+    symptoms,
+    status: getStatus(temp, energy)
+  };
+
+  data.push(record);
+
+  save();
+  render();
+  updateSummary();
+  clearForm();
+}
+
+function clearForm() {
+  document.getElementById("name").value = "";
+  document.getElementById("mood").value = "";
+  document.getElementById("energy").value = "";
+  document.getElementById("temp").value = "";
+  document.getElementById("symptoms").value = "";
+}
+
+function render() {
+
+  const table = document.getElementById("table");
+  table.innerHTML = "";
+
+  data.forEach(d => {
+
+    let cls =
+      d.status === "GOOD"
+        ? "status-good"
+        : d.status === "WARNING"
+        ? "status-warning"
+        : "status-bad";
+
+    table.innerHTML += `
+      <tr>
+        <td>${d.date}</td>
+        <td>${d.name}</td>
+        <td>${d.mood}</td>
+        <td>${d.energy}</td>
+        <td>${d.temp}°C</td>
+        <td>${d.symptoms || "-"}</td>
+        <td class="${cls}">${d.status}</td>
+      </tr>
+    `;
+  });
+
+}
+
+function updateSummary() {
+
+  document.getElementById("total").innerText =
+    "Total Records: " + data.length;
+
+  const alerts = data.filter(d => d.status !== "GOOD").length;
+
+  document.getElementById("alerts").innerText =
+    "Alerts: " + alerts;
+}
+
+render();
+updateSummary();
+
+</script>
+
+</body>
+</html>
